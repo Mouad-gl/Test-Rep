@@ -106,12 +106,6 @@ export default function App() {
   })
 
   const handleGetTicket = (event) => {
-    if (authReady && !user) {
-      setPendingEvent(event)
-      setModalEvent(null)
-      setShowAuth(true)
-      return
-    }
     setSelectedEvent(event)
     setModalEvent(null)
     setView('form')
