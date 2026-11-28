@@ -10,6 +10,7 @@ import FeaturedSlider from './components/FeaturedSlider'
 import AuthModal from './components/AuthModal'
 import { supabase } from './lib/supabase'
 import { fallbackEvents, colorForCategory, categories } from './data/events'
+// supabase still used for events DB; auth is mocked
 import './App.css'
 
 export default function App() {
@@ -25,33 +26,16 @@ export default function App() {
   const [favorites, setFavorites] = useState(() => {
     try { return JSON.parse(localStorage.getItem('favorites')) ?? [] } catch { return [] }
   })
-  const [user, setUser] = useState(null)
-  const [authReady, setAuthReady] = useState(false)
+  const [user, setUser] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('mock_user')) } catch { return null }
+  })
   const [showAuth, setShowAuth] = useState(false)
   const [pendingEvent, setPendingEvent] = useState(null)
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null)
-      setAuthReady(true)
-    })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null)
-      setAuthReady(true)
-      // After Google OAuth redirect, SIGNED_IN fires — close modal and proceed
-      if (event === 'SIGNED_IN' && session?.user) {
-        setShowAuth(false)
-        setPendingEvent((pending) => {
-          if (pending) {
-            setSelectedEvent(pending)
-            setView('form')
-          }
-          return null
-        })
-      }
-    })
-    return () => subscription.unsubscribe()
-  }, [])
+  const handleSignOut = () => {
+    localStorage.removeItem('mock_user')
+    setUser(null)
+  }
 
   useEffect(() => {
     supabase
@@ -106,12 +90,19 @@ export default function App() {
   })
 
   const handleGetTicket = (event) => {
+    if (!user) {
+      setPendingEvent(event)
+      setModalEvent(null)
+      setShowAuth(true)
+      return
+    }
     setSelectedEvent(event)
     setModalEvent(null)
     setView('form')
   }
 
-  const handleAuthSuccess = () => {
+  const handleAuthSuccess = (mockUser) => {
+    setUser(mockUser)
     setShowAuth(false)
     if (pendingEvent) {
       setSelectedEvent(pendingEvent)
@@ -165,7 +156,7 @@ export default function App() {
         onFavoriteRemove={handleToggleFavorite}
         user={user}
         onSignIn={() => setShowAuth(true)}
-        onSignOut={() => supabase.auth.signOut()}
+        onSignOut={handleSignOut}
       />
 
       <main className="relative z-10">
