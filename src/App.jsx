@@ -35,9 +35,20 @@ export default function App() {
       setUser(data.session?.user ?? null)
       setAuthReady(true)
     })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
       setAuthReady(true)
+      // After Google OAuth redirect, SIGNED_IN fires — close modal and proceed
+      if (event === 'SIGNED_IN' && session?.user) {
+        setShowAuth(false)
+        setPendingEvent((pending) => {
+          if (pending) {
+            setSelectedEvent(pending)
+            setView('form')
+          }
+          return null
+        })
+      }
     })
     return () => subscription.unsubscribe()
   }, [])
